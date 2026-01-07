@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>점프하는 귀여운 비둘기</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(to bottom, #87CEEB 0%, #E0F6FF 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .game-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            height: 600px;
+            background: linear-gradient(to bottom, #87CEEB 0%, #90EE90 100%);
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .ground {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 100px;
+            background: linear-gradient(to bottom, #8B7355 0%, #654321 100%);
+            border-top: 5px solid #A0826D;
+        }
+
+        .grass {
+            position: absolute;
+            bottom: 95px;
+            width: 100%;
+            height: 30px;
+            background: repeating-linear-gradient(
+                90deg,
+                #228B22 0px,
+                #228B22 10px,
+                #32CD32 10px,
+                #32CD32 20px
+            );
+        }
+
+        .pigeon {
+            position: absolute;
+            bottom: 100px;
+            left: 100px;
+            width: 80px;
+            height: 80px;
+            transition: left 0.1s ease, transform 0.1s ease;
+        }
+
+        .pigeon.jumping {
+            animation: jump 0.6s ease-in-out;
+        }
+
+        .pigeon.flipped.jumping {
+            animation: jump 0.6s ease-in-out;
+        }
+
+        @keyframes jump {
+            0% { transform: translateY(0) rotate(0deg); }
+            30% { transform: translateY(-150px) rotate(-10deg); }
+            50% { transform: translateY(-180px) rotate(0deg); }
+            70% { transform: translateY(-150px) rotate(5deg); }
+            100% { transform: translateY(0) rotate(0deg); }
+        }
+
+        .pigeon svg {
+            width: 100%;
+            height: 100%;
+            filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.2));
+        }
+
+        .cloud {
+            position: absolute;
+            background: white;
+            border-radius: 50px;
+            opacity: 0.8;
+            animation: float 20s linear infinite;
+        }
+
+        .cloud:nth-child(1) {
+            width: 100px;
+            height: 40px;
+            top: 50px;
+            left: -100px;
+        }
+
+        .cloud:nth-child(2) {
+            width: 150px;
+            height: 50px;
+            top: 120px;
+            left: -150px;
+            animation-delay: 7s;
+        }
+
+        .cloud:nth-child(3) {
+            width: 120px;
+            height: 45px;
+            top: 200px;
+            left: -120px;
+            animation-delay: 14s;
+        }
+
+        @keyframes float {
+            from { transform: translateX(0); }
+            to { transform: translateX(900px); }
+        }
+
+        .instructions {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255,255,255,0.9);
+            padding: 15px 30px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            font-size: 18px;
+            color: #333;
+            font-weight: bold;
+        }
+
+        .jump-counter {
+            position: absolute;
+            top: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255,255,255,0.9);
+            padding: 10px 25px;
+            border-radius: 10px;
+            font-size: 16px;
+            color: #333;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .sun {
+            position: absolute;
+            top: 30px;
+            right: 50px;
+            width: 60px;
+            height: 60px;
+            background: radial-gradient(circle, #FFD700 0%, #FFA500 100%);
+            border-radius: 50%;
+            box-shadow: 0 0 30px #FFD700;
+            animation: shine 3s ease-in-out infinite;
+        }
+
+        @keyframes shine {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.1); opacity: 0.8; }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="sun"></div>
+        <div class="cloud"></div>
+        <div class="cloud"></div>
+        <div class="cloud"></div>
+        
+        <div class="instructions">
+            스페이스바/클릭: 점프 | 방향키 ←→: 좌우 이동 🕊️
+        </div>
+        
+        <div class="jump-counter">
+            점프 횟수: <span id="counter">0</span>
+        </div>
+
+        <div class="pigeon" id="pigeon">
+            <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <!-- 몸통 -->
+                <ellipse cx="50" cy="55" rx="25" ry="30" fill="#B8B8B8"/>
+                
+                <!-- 머리 -->
+                <circle cx="50" cy="30" r="18" fill="#D3D3D3"/>
+                
+                <!-- 부리 -->
+                <path d="M 50 30 L 65 28 L 65 32 Z" fill="#FFA500"/>
+                
+                <!-- 눈 -->
+                <circle cx="45" cy="28" r="3" fill="#000"/>
+                <circle cx="46" cy="27" r="1" fill="#FFF"/>
+                
+                <!-- 날개 -->
+                <ellipse cx="35" cy="55" rx="15" ry="25" fill="#A9A9A9" transform="rotate(-20 35 55)"/>
+                <ellipse cx="65" cy="55" rx="15" ry="25" fill="#A9A9A9" transform="rotate(20 65 55)"/>
+                
+                <!-- 꼬리 -->
+                <path d="M 50 80 L 45 95 L 50 90 L 55 95 Z" fill="#808080"/>
+                
+                <!-- 다리 -->
+                <line x1="45" y1="80" x2="45" y2="90" stroke="#FF6347" stroke-width="2"/>
+                <line x1="55" y1="80" x2="55" y2="90" stroke="#FF6347" stroke-width="2"/>
+                
+                <!-- 발 -->
+                <path d="M 45 90 L 42 92 M 45 90 L 45 92 M 45 90 L 48 92" stroke="#FF6347" stroke-width="1.5" fill="none"/>
+                <path d="M 55 90 L 52 92 M 55 90 L 55 92 M 55 90 L 58 92" stroke="#FF6347" stroke-width="1.5" fill="none"/>
+            </svg>
+        </div>
+
+        <div class="grass"></div>
+        <div class="ground"></div>
+    </div>
+
+    <script>
+        const pigeon = document.getElementById('pigeon');
+        const counter = document.getElementById('counter');
+        let jumpCount = 0;
+        let isJumping = false;
+        let pigeonX = 100;
+        const moveSpeed = 10;
+        const maxX = 720; // 800 - 80 (비둘기 너비)
+        let facingRight = true;
+
+        function jump() {
+            if (isJumping) return;
+            
+            isJumping = true;
+            pigeon.classList.add('jumping');
+            jumpCount++;
+            counter.textContent = jumpCount;
+
+            setTimeout(() => {
+                pigeon.classList.remove('jumping');
+                isJumping = false;
+            }, 600);
+        }
+
+        function moveLeft() {
+            pigeonX = Math.max(0, pigeonX - moveSpeed);
+            pigeon.style.left = pigeonX + 'px';
+            if (facingRight) {
+                pigeon.style.transform = 'scaleX(-1)';
+                facingRight = false;
+            }
+        }
+
+        function moveRight() {
+            pigeonX = Math.min(maxX, pigeonX + moveSpeed);
+            pigeon.style.left = pigeonX + 'px';
+            if (!facingRight) {
+                pigeon.style.transform = 'scaleX(1)';
+                facingRight = true;
+            }
+        }
+
+        // 키보드 이벤트
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                jump();
+            } else if (e.code === 'ArrowLeft') {
+                e.preventDefault();
+                moveLeft();
+            } else if (e.code === 'ArrowRight') {
+                e.preventDefault();
+                moveRight();
+            }
+        });
+
+        // 클릭으로 점프
+        document.addEventListener('click', () => {
+            jump();
+        });
+
+        // 터치로 점프 (모바일)
+        document.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            jump();
+        });
+    </script>
+</body>
+</html>
