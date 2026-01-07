@@ -62,28 +62,34 @@
             width: 80px;
             height: 80px;
             transition: left 0.1s ease, transform 0.1s ease;
+            z-index: 10;
         }
 
-        .pigeon.jumping {
-            animation: jump 0.6s ease-in-out;
+        .pigeon.hit {
+            animation: hit 0.3s ease;
         }
 
-        .pigeon.flipped.jumping {
-            animation: jump 0.6s ease-in-out;
-        }
-
-        @keyframes jump {
-            0% { transform: translateY(0) rotate(0deg); }
-            30% { transform: translateY(-150px) rotate(-10deg); }
-            50% { transform: translateY(-180px) rotate(0deg); }
-            70% { transform: translateY(-150px) rotate(5deg); }
-            100% { transform: translateY(0) rotate(0deg); }
+        @keyframes hit {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
         }
 
         .pigeon svg {
             width: 100%;
             height: 100%;
             filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.2));
+        }
+
+        .projectile {
+            position: absolute;
+            width: 80px;
+            height: 60px;
+            z-index: 5;
+        }
+
+        .projectile svg {
+            width: 100%;
+            height: 100%;
         }
 
         .cloud {
@@ -145,17 +151,32 @@
             }
         }
 
-        .jump-counter {
+        .stats {
             position: absolute;
             top: 80px;
             left: 50%;
             transform: translateX(-50%);
+            display: flex;
+            gap: 20px;
+            z-index: 100;
+        }
+
+        .stat-box {
             background: rgba(255,255,255,0.9);
-            padding: 10px 25px;
+            padding: 10px 20px;
             border-radius: 10px;
             font-size: 16px;
             color: #333;
             box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            font-weight: bold;
+        }
+
+        .health {
+            color: #e74c3c;
+        }
+
+        .score {
+            color: #3498db;
         }
 
         .sun {
@@ -174,6 +195,41 @@
             0%, 100% { transform: scale(1); opacity: 1; }
             50% { transform: scale(1.1); opacity: 0.8; }
         }
+
+        .game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.9);
+            color: white;
+            padding: 40px 60px;
+            border-radius: 20px;
+            text-align: center;
+            display: none;
+            z-index: 1000;
+        }
+
+        .game-over h2 {
+            font-size: 36px;
+            margin-bottom: 20px;
+        }
+
+        .game-over button {
+            margin-top: 20px;
+            padding: 15px 40px;
+            font-size: 18px;
+            background: #3498db;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .game-over button:hover {
+            background: #2980b9;
+        }
     </style>
 </head>
 <body>
@@ -184,41 +240,27 @@
         <div class="cloud"></div>
         
         <div class="instructions">
-            💻 스페이스바/클릭: 점프 | 방향키 ←→: 이동<br>
-            📱 탭: 점프 | 드래그: 이동 🕊️
+            💻 스페이스바/클릭 누르고 있기: 위로 날기 | 방향키 ←→: 이동<br>
+            📱 꾹 누르기: 위로 날기 | 드래그: 이동 | 🦅 피하고 🍞 먹자!
         </div>
         
-        <div class="jump-counter">
-            점프 횟수: <span id="counter">0</span>
+        <div class="stats">
+            <div class="stat-box health">❤️ 생명력: <span id="health">3</span></div>
+            <div class="stat-box score">🍞 점수: <span id="score">0</span></div>
         </div>
 
         <div class="pigeon" id="pigeon">
             <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-                <!-- 몸통 -->
                 <ellipse cx="50" cy="55" rx="25" ry="30" fill="#B8B8B8"/>
-                
-                <!-- 머리 -->
                 <circle cx="50" cy="30" r="18" fill="#D3D3D3"/>
-                
-                <!-- 부리 -->
                 <path d="M 50 30 L 65 28 L 65 32 Z" fill="#FFA500"/>
-                
-                <!-- 눈 -->
                 <circle cx="45" cy="28" r="3" fill="#000"/>
                 <circle cx="46" cy="27" r="1" fill="#FFF"/>
-                
-                <!-- 날개 -->
                 <ellipse cx="35" cy="55" rx="15" ry="25" fill="#A9A9A9" transform="rotate(-20 35 55)"/>
                 <ellipse cx="65" cy="55" rx="15" ry="25" fill="#A9A9A9" transform="rotate(20 65 55)"/>
-                
-                <!-- 꼬리 -->
                 <path d="M 50 80 L 45 95 L 50 90 L 55 95 Z" fill="#808080"/>
-                
-                <!-- 다리 -->
                 <line x1="45" y1="80" x2="45" y2="90" stroke="#FF6347" stroke-width="2"/>
                 <line x1="55" y1="80" x2="55" y2="90" stroke="#FF6347" stroke-width="2"/>
-                
-                <!-- 발 -->
                 <path d="M 45 90 L 42 92 M 45 90 L 45 92 M 45 90 L 48 92" stroke="#FF6347" stroke-width="1.5" fill="none"/>
                 <path d="M 55 90 L 52 92 M 55 90 L 55 92 M 55 90 L 58 92" stroke="#FF6347" stroke-width="1.5" fill="none"/>
             </svg>
@@ -226,131 +268,297 @@
 
         <div class="grass"></div>
         <div class="ground"></div>
+
+        <div class="game-over" id="gameOver">
+            <h2>게임 오버!</h2>
+            <p style="font-size: 24px; margin: 10px 0;">최종 점수: <span id="finalScore">0</span></p>
+            <button onclick="restartGame()">다시 시작</button>
+        </div>
     </div>
 
     <script>
         const pigeon = document.getElementById('pigeon');
-        const counter = document.getElementById('counter');
+        const healthDisplay = document.getElementById('health');
+        const scoreDisplay = document.getElementById('score');
         const gameContainer = document.querySelector('.game-container');
-        let jumpCount = 0;
-        let isJumping = false;
-        let pigeonX = 100;
-        const moveSpeed = 10;
-        const maxX = 720; // 800 - 80 (비둘기 너비)
-        let facingRight = true;
+        const gameOverScreen = document.getElementById('gameOver');
+        const finalScoreDisplay = document.getElementById('finalScore');
         
-        // 터치 관련 변수
+        let health = 3;
+        let score = 0;
+        let pigeonX = 100;
+        let pigeonY = 100;
+        const moveSpeed = 5;
+        const flySpeed = 4;
+        const fallSpeed = 3;
+        const maxX = 720;
+        const maxY = 510;
+        const minY = 100;
+        let facingRight = true;
+        let gameRunning = true;
+        let isFlying = false;
+        
         let touchStartX = 0;
         let touchStartY = 0;
         let isDragging = false;
-        let isTap = true;
+        let lastTouchX = 0;
 
-        function jump() {
-            if (isJumping) return;
+        const projectiles = [];
+        let spawnInterval;
+
+        const keys = {};
+
+        function updatePigeonPosition() {
+            if (!gameRunning) return;
+
+            if (keys['ArrowLeft']) {
+                pigeonX = Math.max(0, pigeonX - moveSpeed);
+                if (facingRight) {
+                    pigeon.style.transform = 'scaleX(-1)';
+                    facingRight = false;
+                }
+            }
+            if (keys['ArrowRight']) {
+                pigeonX = Math.min(maxX, pigeonX + moveSpeed);
+                if (!facingRight) {
+                    pigeon.style.transform = 'scaleX(1)';
+                    facingRight = true;
+                }
+            }
+
+            if (isFlying || keys[' ']) {
+                pigeonY = Math.min(maxY, pigeonY + flySpeed);
+            } else {
+                pigeonY = Math.max(minY, pigeonY - fallSpeed);
+            }
+
+            pigeon.style.left = pigeonX + 'px';
+            pigeon.style.bottom = pigeonY + 'px';
+        }
+
+        function createProjectile() {
+            if (!gameRunning) return;
+
+            const isBread = Math.random() > 0.5;
+            const projectile = document.createElement('div');
+            projectile.className = 'projectile';
             
-            isJumping = true;
-            pigeon.classList.add('jumping');
-            jumpCount++;
-            counter.textContent = jumpCount;
-
-            setTimeout(() => {
-                pigeon.classList.remove('jumping');
-                isJumping = false;
-            }, 600);
-        }
-
-        function moveLeft() {
-            pigeonX = Math.max(0, pigeonX - moveSpeed);
-            pigeon.style.left = pigeonX + 'px';
-            if (facingRight) {
-                pigeon.style.transform = 'scaleX(-1)';
-                facingRight = false;
-            }
-        }
-
-        function moveRight() {
-            pigeonX = Math.min(maxX, pigeonX + moveSpeed);
-            pigeon.style.left = pigeonX + 'px';
-            if (!facingRight) {
-                pigeon.style.transform = 'scaleX(1)';
-                facingRight = true;
-            }
-        }
-
-        function movePigeonTo(x) {
-            const containerRect = gameContainer.getBoundingClientRect();
-            const relativeX = x - containerRect.left - 40; // 비둘기 중심 조정
-            pigeonX = Math.max(0, Math.min(maxX, relativeX));
-            pigeon.style.left = pigeonX + 'px';
+            const randomY = Math.random() * 300 + 150;
+            projectile.style.top = randomY + 'px';
+            projectile.style.right = '-80px';
             
-            // 이동 방향에 따라 비둘기 방향 전환
-            if (relativeX < pigeonX && facingRight) {
-                pigeon.style.transform = 'scaleX(-1)';
-                facingRight = false;
-            } else if (relativeX > pigeonX && !facingRight) {
-                pigeon.style.transform = 'scaleX(1)';
-                facingRight = true;
+            if (isBread) {
+                projectile.innerHTML = `
+                    <svg viewBox="0 0 100 80" xmlns="http://www.w3.org/2000/svg">
+                        <ellipse cx="50" cy="40" rx="40" ry="28" fill="#D2691E"/>
+                        <ellipse cx="50" cy="35" rx="35" ry="23" fill="#F4A460"/>
+                        <circle cx="30" cy="35" r="3" fill="#8B4513"/>
+                        <circle cx="50" cy="40" r="3" fill="#8B4513"/>
+                        <circle cx="70" cy="35" r="3" fill="#8B4513"/>
+                        <circle cx="40" cy="45" r="2" fill="#8B4513"/>
+                        <circle cx="65" cy="42" r="2" fill="#8B4513"/>
+                    </svg>
+                `;
+            } else {
+                projectile.innerHTML = `
+                    <svg viewBox="0 0 120 80" xmlns="http://www.w3.org/2000/svg">
+                        <!-- 몸통 -->
+                        <ellipse cx="50" cy="40" rx="25" ry="18" fill="#3E2723"/>
+                        <!-- 머리 -->
+                        <circle cx="45" cy="30" r="12" fill="#FFFFFF"/>
+                        <!-- 부리 -->
+                        <path d="M 35 30 L 28 28 L 28 32 Z" fill="#FFA000"/>
+                        <!-- 눈 -->
+                        <circle cx="40" cy="28" r="2.5" fill="#000"/>
+                        <circle cx="40.5" cy="27.5" r="1" fill="#FFF"/>
+                        <!-- 왼쪽 날개 (앞) -->
+                        <path d="M 30 35 Q 10 25 5 30 Q 8 38 15 40 Q 22 42 30 40 Z" fill="#1A1A1A"/>
+                        <path d="M 28 36 Q 12 28 8 32 Q 10 38 16 39 Q 22 40 28 38 Z" fill="#2D2D2D"/>
+                        <!-- 오른쪽 날개 (뒤) -->
+                        <path d="M 55 38 Q 75 28 85 32 Q 82 40 75 43 Q 68 45 55 42 Z" fill="#1A1A1A"/>
+                        <path d="M 57 39 Q 73 31 80 34 Q 78 40 72 42 Q 65 43 57 41 Z" fill="#2D2D2D"/>
+                        <!-- 꼬리 -->
+                        <path d="M 70 45 L 85 50 L 85 55 L 78 53 L 70 48 Z" fill="#1A1A1A"/>
+                        <path d="M 70 45 L 85 40 L 90 43 L 82 47 L 72 46 Z" fill="#2D2D2D"/>
+                        <!-- 다리 -->
+                        <line x1="45" y1="52" x2="45" y2="58" stroke="#FFA000" stroke-width="2"/>
+                        <line x1="55" y1="52" x2="55" y2="58" stroke="#FFA000" stroke-width="2"/>
+                        <!-- 발톱 -->
+                        <path d="M 45 58 L 42 60 M 45 58 L 45 61 M 45 58 L 48 60" stroke="#FFA000" stroke-width="1.5" fill="none"/>
+                        <path d="M 55 58 L 52 60 M 55 58 L 55 61 M 55 58 L 58 60" stroke="#FFA000" stroke-width="1.5" fill="none"/>
+                    </svg>
+                `;
+            }
+            
+            gameContainer.appendChild(projectile);
+            
+            const projectileData = {
+                element: projectile,
+                x: 880,
+                y: randomY,
+                isBread: isBread,
+                speed: 3 + Math.random() * 2
+            };
+            
+            projectiles.push(projectileData);
+        }
+
+        function updateProjectiles() {
+            const pigeonRect = pigeon.getBoundingClientRect();
+            
+            for (let i = projectiles.length - 1; i >= 0; i--) {
+                const proj = projectiles[i];
+                proj.x -= proj.speed;
+                proj.element.style.right = (880 - proj.x) + 'px';
+                
+                if (proj.x < -80) {
+                    proj.element.remove();
+                    projectiles.splice(i, 1);
+                    continue;
+                }
+                
+                const projRect = proj.element.getBoundingClientRect();
+                
+                if (checkCollision(pigeonRect, projRect)) {
+                    if (proj.isBread) {
+                        health = Math.min(5, health + 1);
+                        score += 10;
+                    } else {
+                        health--;
+                        pigeon.classList.add('hit');
+                        setTimeout(() => pigeon.classList.remove('hit'), 300);
+                    }
+                    
+                    healthDisplay.textContent = health;
+                    scoreDisplay.textContent = score;
+                    
+                    proj.element.remove();
+                    projectiles.splice(i, 1);
+                    
+                    if (health <= 0) {
+                        gameOver();
+                    }
+                }
             }
         }
 
-        // 키보드 이벤트
+        function checkCollision(rect1, rect2) {
+            return !(rect1.right < rect2.left || 
+                     rect1.left > rect2.right || 
+                     rect1.bottom < rect2.top || 
+                     rect1.top > rect2.bottom);
+        }
+
+        function gameOver() {
+            gameRunning = false;
+            finalScoreDisplay.textContent = score;
+            gameOverScreen.style.display = 'block';
+            clearInterval(spawnInterval);
+        }
+
+        function restartGame() {
+            health = 3;
+            score = 0;
+            pigeonY = 100;
+            healthDisplay.textContent = health;
+            scoreDisplay.textContent = score;
+            gameOverScreen.style.display = 'none';
+            gameRunning = true;
+            
+            projectiles.forEach(proj => proj.element.remove());
+            projectiles.length = 0;
+            
+            pigeonX = 100;
+            pigeon.style.left = pigeonX + 'px';
+            pigeon.style.bottom = pigeonY + 'px';
+            
+            startGame();
+        }
+
+        function startGame() {
+            spawnInterval = setInterval(createProjectile, 2000);
+            
+            function gameLoop() {
+                if (gameRunning) {
+                    updatePigeonPosition();
+                    updateProjectiles();
+                }
+                requestAnimationFrame(gameLoop);
+            }
+            gameLoop();
+        }
+
         document.addEventListener('keydown', (e) => {
-            if (e.code === 'Space') {
+            if (!gameRunning) return;
+            keys[e.key] = true;
+            if (e.key === ' ') {
                 e.preventDefault();
-                jump();
-            } else if (e.code === 'ArrowLeft') {
-                e.preventDefault();
-                moveLeft();
-            } else if (e.code === 'ArrowRight') {
-                e.preventDefault();
-                moveRight();
             }
         });
 
-        // 데스크탑 클릭으로 점프
-        gameContainer.addEventListener('click', (e) => {
-            if (!isDragging) {
-                jump();
-            }
+        document.addEventListener('keyup', (e) => {
+            keys[e.key] = false;
         });
 
-        // 터치 시작
+        let mouseDown = false;
+        gameContainer.addEventListener('mousedown', (e) => {
+            if (!gameRunning) return;
+            mouseDown = true;
+            isFlying = true;
+        });
+
+        document.addEventListener('mouseup', () => {
+            mouseDown = false;
+            isFlying = false;
+        });
+
         gameContainer.addEventListener('touchstart', (e) => {
+            if (!gameRunning) return;
             touchStartX = e.touches[0].clientX;
             touchStartY = e.touches[0].clientY;
+            lastTouchX = touchStartX;
             isDragging = false;
-            isTap = true;
+            isFlying = true;
         }, { passive: true });
 
-        // 터치 이동 (드래그)
         gameContainer.addEventListener('touchmove', (e) => {
             e.preventDefault();
+            if (!gameRunning) return;
+            
             const touchX = e.touches[0].clientX;
             const touchY = e.touches[0].clientY;
             
-            // 움직임이 있으면 드래그로 판단
             const deltaX = Math.abs(touchX - touchStartX);
             const deltaY = Math.abs(touchY - touchStartY);
             
             if (deltaX > 10 || deltaY > 10) {
                 isDragging = true;
-                isTap = false;
             }
             
             if (isDragging) {
-                movePigeonTo(touchX);
+                const containerRect = gameContainer.getBoundingClientRect();
+                const relativeX = touchX - containerRect.left - 40;
+                const oldX = pigeonX;
+                pigeonX = Math.max(0, Math.min(maxX, relativeX));
+                
+                if (pigeonX < oldX && facingRight) {
+                    pigeon.style.transform = 'scaleX(-1)';
+                    facingRight = false;
+                } else if (pigeonX > oldX && !facingRight) {
+                    pigeon.style.transform = 'scaleX(1)';
+                    facingRight = true;
+                }
             }
+            
+            lastTouchX = touchX;
         }, { passive: false });
 
-        // 터치 종료
-        gameContainer.addEventListener('touchend', (e) => {
-            // 탭이면 점프
-            if (isTap && !isDragging) {
-                jump();
-            }
+        gameContainer.addEventListener('touchend', () => {
             isDragging = false;
-            isTap = true;
+            isFlying = false;
         }, { passive: true });
+
+        startGame();
     </script>
 </body>
 </html>
