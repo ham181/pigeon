@@ -65,6 +65,24 @@
             z-index: 10;
         }
 
+        .pigeon.flying .wing-left {
+            animation: flapLeft 0.25s ease-in-out infinite;
+        }
+
+        .pigeon.flying .wing-right {
+            animation: flapRight 0.25s ease-in-out infinite;
+        }
+
+        @keyframes flapLeft {
+            0%, 100% { transform: rotate(-15deg) translateY(0); }
+            50% { transform: rotate(-75deg) translateY(-8px); }
+        }
+
+        @keyframes flapRight {
+            0%, 100% { transform: rotate(15deg) translateY(0); }
+            50% { transform: rotate(75deg) translateY(-8px); }
+        }
+
         .pigeon.hit {
             animation: hit 0.3s ease;
         }
@@ -153,7 +171,7 @@
 
         .stats {
             position: absolute;
-            top: 80px;
+            bottom: 10px;
             left: 50%;
             transform: translateX(-50%);
             display: flex;
@@ -251,16 +269,33 @@
 
         <div class="pigeon" id="pigeon">
             <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <!-- 몸통 -->
                 <ellipse cx="50" cy="55" rx="25" ry="30" fill="#B8B8B8"/>
+                <!-- 머리 -->
                 <circle cx="50" cy="30" r="18" fill="#D3D3D3"/>
+                <!-- 부리 -->
                 <path d="M 50 30 L 65 28 L 65 32 Z" fill="#FFA500"/>
+                <!-- 눈 -->
                 <circle cx="45" cy="28" r="3" fill="#000"/>
                 <circle cx="46" cy="27" r="1" fill="#FFF"/>
-                <ellipse cx="35" cy="55" rx="15" ry="25" fill="#A9A9A9" transform="rotate(-20 35 55)"/>
-                <ellipse cx="65" cy="55" rx="15" ry="25" fill="#A9A9A9" transform="rotate(20 65 55)"/>
+                <!-- 왼쪽 날개 - 더 넓고 깃털 모양 -->
+                <g class="wing-left" transform-origin="35 50">
+                    <path d="M 35 50 Q 15 45 10 50 Q 12 55 20 58 Q 28 60 35 58 Z" fill="#FFFFFF" stroke="#D3D3D3" stroke-width="1"/>
+                    <path d="M 35 52 Q 18 48 13 52 Q 15 56 22 58 Q 30 59 35 57 Z" fill="#E8E8E8"/>
+                    <path d="M 35 54 Q 20 52 16 54 Q 18 57 25 58 Q 32 58 35 56 Z" fill="#D3D3D3"/>
+                </g>
+                <!-- 오른쪽 날개 - 더 넓고 깃털 모양 -->
+                <g class="wing-right" transform-origin="65 50">
+                    <path d="M 65 50 Q 85 45 90 50 Q 88 55 80 58 Q 72 60 65 58 Z" fill="#FFFFFF" stroke="#D3D3D3" stroke-width="1"/>
+                    <path d="M 65 52 Q 82 48 87 52 Q 85 56 78 58 Q 70 59 65 57 Z" fill="#E8E8E8"/>
+                    <path d="M 65 54 Q 80 52 84 54 Q 82 57 75 58 Q 68 58 65 56 Z" fill="#D3D3D3"/>
+                </g>
+                <!-- 꼬리 -->
                 <path d="M 50 80 L 45 95 L 50 90 L 55 95 Z" fill="#808080"/>
+                <!-- 다리 -->
                 <line x1="45" y1="80" x2="45" y2="90" stroke="#FF6347" stroke-width="2"/>
                 <line x1="55" y1="80" x2="55" y2="90" stroke="#FF6347" stroke-width="2"/>
+                <!-- 발 -->
                 <path d="M 45 90 L 42 92 M 45 90 L 45 92 M 45 90 L 48 92" stroke="#FF6347" stroke-width="1.5" fill="none"/>
                 <path d="M 55 90 L 52 92 M 55 90 L 55 92 M 55 90 L 58 92" stroke="#FF6347" stroke-width="1.5" fill="none"/>
             </svg>
@@ -328,8 +363,10 @@
 
             if (isFlying || keys[' ']) {
                 pigeonY = Math.min(maxY, pigeonY + flySpeed);
+                pigeon.classList.add('flying');
             } else {
                 pigeonY = Math.max(minY, pigeonY - fallSpeed);
+                pigeon.classList.remove('flying');
             }
 
             pigeon.style.left = pigeonX + 'px';
